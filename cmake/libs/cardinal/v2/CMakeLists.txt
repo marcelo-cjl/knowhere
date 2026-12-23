@@ -1,9 +1,7 @@
 cmake_minimum_required(VERSION 3.26.4 FATAL_ERROR)
 project(knowhere CXX C)
 
-# Use short SHA1 as version
-# v2.6 tag is used for cardinal v2
-set(CARDINAL_VERSION v2.6.13)
+set(CARDINAL_VERSION 28dff5af2477b61e84f93cc45625416daacf3955)
 set(CARDINAL_REPO_URL "https://github.com/zilliztech/cardinal.git")
 
 set(CARDINAL_ROOT  "${KNOWHERE_THRID_ROOT}/cardinalv2")
@@ -21,6 +19,9 @@ if (NOT EXISTS "${CARDINAL_ROOT}/.git")
         message(FATAL_ERROR "Failed to clone cardinal: ${CARDINAL_CLONE_ERROR}")
     else()
       message(STATUS "Successfully Clone Cardinal Repo")
+      # A regular clone omits commits that are only reachable from a pull request.
+      execute_process(COMMAND git -C ${CARDINAL_ROOT} fetch origin ${CARDINAL_VERSION}
+                      COMMAND_ERROR_IS_FATAL ANY)
       execute_process(COMMAND git -C ${CARDINAL_ROOT} checkout ${CARDINAL_VERSION}
             RESULT_VARIABLE CARDINAL_CHECKOUT_RESULT
             OUTPUT_VARIABLE CARDINAL_CHECKOUT_OUTPUT
@@ -40,6 +41,9 @@ else()
           OUTPUT_STRIP_TRAILING_WHITESPACE
     )
     message(STATUS "Cardinal repo already exist! git commit :  ${GIT_COMMIT_HASH}")
+    if(NOT GIT_COMMIT_HASH STREQUAL CARDINAL_VERSION)
+        set(CARDINAL_VERSION_FORCE_CHECKOUT ON)
+    endif()
 endif()
 
 # Force checkout the version specified as `CARDINAL_VERSION` if `CARDINAL_VERSION_FORCE_CHECKOUT` is set
@@ -48,7 +52,7 @@ if(CARDINAL_VERSION_FORCE_CHECKOUT)
     message(STATUS "Checking out cardinal version ${CARDINAL_VERSION}")
 
     execute_process(
-            COMMAND git -C ${CARDINAL_ROOT} fetch
+            COMMAND git -C ${CARDINAL_ROOT} fetch origin ${CARDINAL_VERSION}
             RESULT_VARIABLE CARDINAL_FETCH_RESULT
             OUTPUT_VARIABLE CARDINAL_FETCH_OUTPUT
             ERROR_VARIABLE CARDINAL_FETCH_ERROR
